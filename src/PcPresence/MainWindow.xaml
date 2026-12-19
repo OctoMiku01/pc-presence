@@ -75,6 +75,23 @@
                             <TextBlock x:Name="AutostartHint" Style="{StaticResource Hint}" />
                         </StackPanel>
                     </DockPanel>
+                    <Separator Margin="0,2" />
+                    <DockPanel Margin="0,8">
+                        <ComboBox x:Name="PauseBox" DockPanel.Dock="Right" MinWidth="130" VerticalAlignment="Center"
+                                  SelectionChanged="OnPauseChanged" Margin="12,0,0,0">
+                            <ComboBoxItem Content="1 minute" Tag="60" />
+                            <ComboBoxItem Content="5 minutes" Tag="300" />
+                            <ComboBoxItem Content="10 minutes" Tag="600" />
+                            <ComboBoxItem Content="30 minutes" Tag="1800" />
+                            <ComboBoxItem Content="1 hour" Tag="3600" />
+                            <ComboBoxItem Content="Always" Tag="0" />
+                        </ComboBox>
+                        <StackPanel>
+                            <TextBlock Text="Show paused videos" FontSize="14" />
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="How long a paused video stays on the website (as “Paused”). A closed tab or a locked PC ends it after a minute either way." />
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 

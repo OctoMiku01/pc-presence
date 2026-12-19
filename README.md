@@ -5,7 +5,7 @@ Shows on [mikubeam.de](https://mikubeam.de) what I'm watching on my PC: the "Wat
 
 It reads Windows' media controls – the same source as the volume overlay and the lock screen – so it
 sees videos in any browser and in apps, with title, channel, thumbnail and the position in the
-video. Every minute while a video plays, and right away when it is paused, plays again or jumps,
+video. Every minute (also while paused), and right away when it is paused, plays again or jumps,
 it sends them to the website (`POST /api/watching`), so the row disappears by itself when the PC is
 off. The website shows "Watching · 12:34 / 45:00", Discord a progress bar (through discord-presence).
 
@@ -30,6 +30,8 @@ The icon turns grey while Sharing is off.
 - **Now:** the video as the website gets it, with thumbnail and position, and when it was last sent
   (or why sending failed).
 - **Sharing:** off = nothing is sent, and the row disappears right away.
+- **Show paused videos:** how long a paused video stays on the website as "Paused" (1 minute to
+  1 hour, or always). A closed tab or a locked PC ends it after a minute either way.
 - **Website:** address and token, **Test** checks both without changing anything.
 - **Apps:** every app Windows has seen playing something, each with a switch. Music players stay
   off – songs come from the scrobbler apps.
@@ -47,7 +49,7 @@ The icon turns grey while Sharing is off.
 |---|---|---|
 | `minSeconds` | 20 | A video shows up after playing this long (no previews or quick clicks). |
 | `minDuration` | 90 | Anything shorter is left out: YouTube Shorts, and ads. |
-| `pauseSeconds` | 60 | Paused longer than this counts as stopped. |
+| `pauseSeconds` | 600 | Paused longer than this counts as stopped; 0 = never (**Show paused videos**). |
 | `excludeApps` | `["Spotify"]` | Apps to ignore (part of the app id; the **Apps** switches write here). |
 | `hide` | `[]` | Words; the **Hide** list. |
 | `detectAds` | `true` | The **Detect YouTube ads** switch. |
@@ -64,7 +66,7 @@ The icon turns grey while Sharing is off.
   incognito windows are sent too. Use **Hide**, switch Sharing off, or the pause on the website's
   `/admin`.
 - **Locked PC:** while the PC is locked Windows reports no media, so the row disappears after
-  `pauseSeconds`.
+  a minute.
 - Only one copy runs at a time; starting it again opens the window.
 
 ## Building

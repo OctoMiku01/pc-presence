@@ -30,6 +30,7 @@ public partial class MainWindow : Window
         TokenBox.Password = config.Token;
         HideBox.Text = string.Join(Environment.NewLine, config.Hide);
         AdsSwitch.IsChecked = config.DetectAds;
+        ShowPause();
         VersionText.Text = "Version " + Updates.Installed;
         ShowApps();
         timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -260,6 +261,29 @@ public partial class MainWindow : Window
         if (on) config.ExcludeApps.RemoveAll(a => !string.IsNullOrWhiteSpace(a) && id.Contains(a.Trim(), StringComparison.OrdinalIgnoreCase));
         else if (!config.IsExcluded(id)) config.ExcludeApps.Add(id);
         config.Save();
+        app.Watcher.Poke();
+    }
+
+    /// <summary>Selects the pause time; a value set by hand in config.json gets its own entry.</summary>
+    private void ShowPause()
+    {
+        string value = Math.Max(0, config.PauseSeconds).ToString();
+        var item = PauseBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == value);
+        if (item == null)
+        {
+            item = new ComboBoxItem { Content = $"{config.PauseSeconds} seconds", Tag = value };
+            PauseBox.Items.Add(item);
+        }
+        PauseBox.SelectedItem = item;
+    }
+
+    private void OnPauseChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PauseBox.SelectedItem is not ComboBoxItem { Tag: string tag } || !int.TryParse(tag, out int seconds)) return;
+        if (config.PauseSeconds == seconds) return;
+        config.PauseSeconds = seconds;
+        config.Save();
+        Log.Write(seconds == 0 ? "Paused videos: always shown" : $"Paused videos: shown for {seconds} s");
         app.Watcher.Poke();
     }
 

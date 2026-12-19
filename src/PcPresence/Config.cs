@@ -20,8 +20,10 @@ public sealed class Config
     public int MinSeconds { get; set; } = 20;
     /// <summary>Anything shorter is left out: YouTube reports its ads as the video, and Shorts.</summary>
     public int MinDuration { get; set; } = 90;
-    /// <summary>Paused longer than this means stopped.</summary>
-    public int PauseSeconds { get; set; } = 60;
+    /// <summary>Paused longer than this means stopped; 0 = a paused video stays until it is closed.</summary>
+    public int PauseSeconds { get; set; } = 600;
+    /// <summary>Gone from Windows' media controls (tab closed, PC locked) this long means stopped.</summary>
+    public const int GoneSeconds = 60;
     /// <summary>Apps to ignore: part of the app id Windows reports (e.g. "Spotify").</summary>
     public List<string> ExcludeApps { get; set; } = new() { "Spotify" };
     /// <summary>Regular expressions; a title or channel matching one is never sent (advanced, file only).</summary>

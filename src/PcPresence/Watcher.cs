@@ -38,7 +38,7 @@ public sealed class Watcher
     {
         public string Key = "", App = "", Title = "", Channel = "";
         public long Start;
-        public DateTime FirstSeen, LastPlaying;
+        public DateTime FirstSeen, LastPlaying, LastSeen;
         public Thumbnail? Thumb;
         public int ThumbTries;
         public string? ThumbHash;
@@ -173,18 +173,22 @@ public sealed class Watcher
                 video = new Video
                 {
                     Key = key!, App = m.App, Title = m.Title, Channel = m.Channel,
-                    Start = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), FirstSeen = now, LastPlaying = now,
+                    Start = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), FirstSeen = now, LastPlaying = now, LastSeen = now,
                 };
             }
         }
-        else if (m is { Playing: true })
+        else if (m != null && video != null && video.Key == key)
         {
-            video!.LastPlaying = now;
+            video.LastSeen = now;
+            if (m.Playing) video.LastPlaying = now;
         }
 
-        // Stopped: nothing plays any more, or it has stayed paused for too long.
-        if (video != null && (m == null || video.Key != key || !m.Playing)
-            && (now - video.LastPlaying).TotalSeconds > config.PauseSeconds)
+        // Stopped: gone from the media controls for a minute (tab closed, PC locked; another
+        // video only counts once it plays), or paused for longer than pauseSeconds (0 = no limit).
+        bool gone = m == null || video?.Key != key;
+        if (video != null && (gone
+                ? (now - video.LastSeen).TotalSeconds > Config.GoneSeconds
+                : !m!.Playing && config.PauseSeconds > 0 && (now - video.LastPlaying).TotalSeconds > config.PauseSeconds))
         {
             if (reported)
             {
@@ -214,7 +218,8 @@ public sealed class Watcher
         else if (same)
         {
             if (m!.Playing != video!.SentPlaying) send = true;
-            else if (m.Playing && (now - lastSent).TotalSeconds >= 60) send = true;
+            // Paused too: the website drops a row it hasn't heard of for 3 minutes.
+            else if ((now - lastSent).TotalSeconds >= 60) send = true;
             else if (!ad && m.Position is long pos && video.SentPosition is long sentPos)
             {
                 double expected = sentPos + (m.Playing ? (now - lastSent).TotalMilliseconds * video.SentRate : 0);
