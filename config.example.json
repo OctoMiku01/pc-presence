@@ -1,0 +1,12 @@
+{
+  "site": {
+    "url": "https://mikubeam.de",
+    "token": ""
+  },
+  "device": "pc",
+  "minSeconds": 20,
+  "minDuration": 90,
+  "pauseSeconds": 60,
+  "excludeApps": ["Spotify"],
+  "block": []
+}
