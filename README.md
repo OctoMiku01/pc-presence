@@ -33,6 +33,7 @@ The icon turns grey while Sharing is off.
 - **Website:** address and token, **Test** checks both without changing anything.
 - **Apps:** every app Windows has seen playing something, each with a switch. Music players stay
   off – songs come from the scrobbler apps.
+- **Detect YouTube ads:** see below; switch it off with YouTube Premium or an ad blocker.
 - **Hide:** words or channels, one per line; a video whose title or channel contains one is never
   sent and disappears from the website at once.
 - **About:** the version and a check for a newer release on GitHub (also done by itself every few
@@ -49,10 +50,13 @@ The icon turns grey while Sharing is off.
 | `pauseSeconds` | 60 | Paused longer than this counts as stopped. |
 | `excludeApps` | `["Spotify"]` | Apps to ignore (part of the app id; the **Apps** switches write here). |
 | `hide` | `[]` | Words; the **Hide** list. |
+| `detectAds` | `true` | The **Detect YouTube ads** switch. |
 | `block` | `[]` | Regular expressions; a title or channel matching one is never sent. |
 
 - **YouTube ads:** during an ad YouTube reports the ad as the video. While a YouTube page is open,
-  a title that no browser window shows counts as an ad, and the video before it just goes on.
+  a title that no browser window shows counts as an ad, and the video before it just goes on. This
+  can mistake a video for an ad when another YouTube tab is in front, so with YouTube Premium (or no
+  ads anyway) switch **Detect YouTube ads** off. Short ads are left out by `minDuration` either way.
 - **Music videos:** music is already covered by the scrobbler apps (Web Scrobbler, Pano Scrobbler).
   The website checks every video against the song playing right now and hides it if it is that
   song, so a music video doesn't show up twice.

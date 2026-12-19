@@ -28,6 +28,11 @@ public sealed class Config
     public List<string> Block { get; set; } = new();
     /// <summary>Words; a title or channel containing one is never sent (case doesn't matter).</summary>
     public List<string> Hide { get; set; } = new();
+    /// <summary>
+    /// Recognise YouTube ads by the browser's window title (see MediaReader.IsYouTubeAd). Not needed
+    /// with YouTube Premium or an ad blocker, and it can be wrong now and then: off then.
+    /// </summary>
+    public bool DetectAds { get; set; } = true;
     /// <summary>App ids seen playing something, for the list in the window.</summary>
     public List<string> SeenApps { get; set; } = new();
     /// <summary>Off = nothing is sent.</summary>

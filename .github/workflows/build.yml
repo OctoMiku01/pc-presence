@@ -24,8 +24,12 @@ jobs:
         shell: pwsh
         run: |
           # The tag's version goes into the exe (v2.0.1 -> 2.0.1); other builds keep the project's.
-          $version = if ($env:GITHUB_REF -like 'refs/tags/v*') { @("-p:Version=$($env:GITHUB_REF_NAME.TrimStart('v'))") } else { @() }
-          dotnet publish src/PcPresence -c Release -o out @version
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            dotnet publish src/PcPresence -c Release -o out "/p:Version=$($env:GITHUB_REF_NAME.TrimStart('v'))"
+          } else {
+            dotnet publish src/PcPresence -c Release -o out
+          }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-ChildItem out
 
       - uses: actions/upload-artifact@v7

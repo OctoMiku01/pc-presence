@@ -29,6 +29,7 @@ public partial class MainWindow : Window
         UrlBox.Text = config.SiteUrl;
         TokenBox.Password = config.Token;
         HideBox.Text = string.Join(Environment.NewLine, config.Hide);
+        AdsSwitch.IsChecked = config.DetectAds;
         VersionText.Text = "Version " + Updates.Installed;
         ShowApps();
         timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -259,6 +260,16 @@ public partial class MainWindow : Window
         if (on) config.ExcludeApps.RemoveAll(a => !string.IsNullOrWhiteSpace(a) && id.Contains(a.Trim(), StringComparison.OrdinalIgnoreCase));
         else if (!config.IsExcluded(id)) config.ExcludeApps.Add(id);
         config.Save();
+        app.Watcher.Poke();
+    }
+
+    private void OnAds(object sender, RoutedEventArgs e)
+    {
+        bool on = AdsSwitch.IsChecked == true;
+        if (config.DetectAds == on) return;
+        config.DetectAds = on;
+        config.Save();
+        Log.Write(on ? "Ad detection on" : "Ad detection off");
         app.Watcher.Poke();
     }
 

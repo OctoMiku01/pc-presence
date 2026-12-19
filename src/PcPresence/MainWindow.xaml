@@ -107,6 +107,19 @@
                 </StackPanel>
             </Border>
 
+            <!-- YouTube ads -->
+            <Border Style="{StaticResource Card}" Padding="16,6">
+                <DockPanel Margin="0,8">
+                    <CheckBox x:Name="AdsSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                              Checked="OnAds" Unchecked="OnAds" ToolTip="Detect YouTube ads" Margin="12,0,0,0" />
+                    <StackPanel>
+                        <TextBlock Text="Detect YouTube ads" FontSize="14" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="During an ad YouTube reports the ad as the video; this keeps it off the website. Switch it off if you have YouTube Premium or get no ads anyway: it goes by the browser's window title and can mistake a video for an ad when another YouTube tab is in front." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <!-- Hide list -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>

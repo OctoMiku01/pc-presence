@@ -76,8 +76,13 @@ public sealed class MediaReader
             bool playing = info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             var timeline = s.GetTimelineProperties();
             double length = (timeline.EndTime - timeline.StartTime).TotalSeconds;
-            if (playing && windows == null) windows = WindowTitles();
-            if ((length > 0 && length < config.MinDuration) || (playing && IsYouTubeAd(title, windows!)))
+            bool ad = false;
+            if (playing && config.DetectAds)
+            {
+                windows ??= WindowTitles();
+                ad = IsYouTubeAd(title, windows);
+            }
+            if ((length > 0 && length < config.MinDuration) || ad)
             {
                 if (playing && shortOne == null) shortOne = new Media { Short = true, Playing = true };
                 continue;
