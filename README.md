@@ -73,9 +73,8 @@ Needs the .NET 10 SDK and the Windows SDK (10.0.26100) for the media controls' m
 makes its own projection of just the Windows APIs it uses (C#/WinRT), so the exe stays at about
 1.4 MB instead of 25 MB. A pushed tag `v*` builds it on GitHub Actions and publishes the release.
 
-## The PowerShell version (1.x)
+## Before 2.0
 
-`pc-presence.ps1` is the earlier version: the same rules, without a window, for Windows PowerShell 5.1.
-`start-hidden.vbs` starts it and adds it to the autostart, `stop.cmd` stops it. Switching **Start with
-Windows** on in the app removes the script's autostart shortcut; both use the same lock, so only one
-of them runs.
+Up to 1.x pc-presence was a PowerShell script without a window (in the git history before 2.0). It
+started from a shortcut in the Startup folder; switching **Start with Windows** on in the app removes
+that shortcut.
