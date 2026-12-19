@@ -4,9 +4,10 @@ Shows on [mikubeam.de](https://mikubeam.de) what I'm watching on my PC: the "Wat
 "Right now" box (and "Last watched" once nothing plays).
 
 It reads Windows' media controls – the same source as the volume overlay and the lock screen – so it
-sees videos in any browser and in apps, with title, channel and thumbnail. Every minute while a
-video plays it sends them to the website (`POST /api/watching`), so the row disappears by itself
-when the PC is off.
+sees videos in any browser and in apps, with title, channel, thumbnail and the position in the
+video. Every minute while a video plays, and right away when it is paused, plays again or jumps,
+it sends them to the website (`POST /api/watching`), so the row disappears by itself when the PC is
+off. The website shows "Watching · 12:34 / 45:00", Discord a progress bar (through discord-presence).
 
 Runs on Windows PowerShell 5.1 (`powershell.exe`, part of Windows). Nothing to install.
 

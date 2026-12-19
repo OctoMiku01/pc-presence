@@ -82,7 +82,8 @@ function Test-YouTubeAd([string]$title, [string[]]$windows) {
 }
 
 # The media session that plays right now, preferring the one Windows shows in its overlay:
-# @{ app; title; channel; playing; props } or $null. Something shorter than $minDuration (YouTube
+# @{ app; title; channel; playing; props; position; duration; rate } or $null (position and duration
+# in ms, $null when unknown). Something shorter than $minDuration (YouTube
 # reports its ads as the video, Shorts) comes back as @{ short = $true } when nothing else plays.
 function Get-Media {
   $sessions = @($manager.GetSessions())
@@ -109,7 +110,20 @@ function Get-Media {
       if ($playing -and -not $short) { $short = @{ short = $true; playing = $true } }
       continue
     }
-    $media = @{ app = $app; title = $title; channel = $channel; props = $props; playing = $playing }
+    $media = @{ app = $app; title = $title; channel = $channel; props = $props; playing = $playing
+                position = $null; duration = $null; rate = 1.0 }
+    # Where the video is: Windows keeps the position of the last update (by the browser or app) and
+    # when that was; while playing, the time since is added.
+    if ($length -gt 0) {
+      $rate = $s.GetPlaybackInfo().PlaybackRate
+      if ($rate -gt 0) { $media.rate = [double]$rate }
+      $position = $timeline.Position.TotalMilliseconds
+      if ($playing -and $timeline.LastUpdatedTime.Year -gt 2000) {
+        $position += ([DateTimeOffset]::Now - $timeline.LastUpdatedTime).TotalMilliseconds * $media.rate
+      }
+      $media.duration = [long]($length * 1000)
+      $media.position = [long][Math]::Max(0, [Math]::Min($position, $media.duration))
+    }
     if ($playing) { return $media }
     if (-not $paused) { $paused = $media }
   }
@@ -167,15 +181,17 @@ if ($Show) {
   if (-not $m) { Write-Host 'Nothing is playing (or everything playing is excluded).'; exit }
   if ($m.short) { Write-Host "Something shorter than $minDuration s is playing (an ad or a Short): left out."; exit }
   $thumb = Get-Thumbnail $m.props
-  Write-Host ("App:      {0}`nTitle:    {1}`nChannel:  {2}`nPlaying:  {3}`nThumbnail: {4}" -f $m.app, $m.title, $m.channel, $m.playing,
+  $where = if ($null -ne $m.position) { '{0} / {1}' -f [TimeSpan]::FromMilliseconds($m.position).ToString('h\:mm\:ss'), [TimeSpan]::FromMilliseconds($m.duration).ToString('h\:mm\:ss') } else { 'unknown' }
+  Write-Host ("App:      {0}`nTitle:    {1}`nChannel:  {2}`nPlaying:  {3}`nPosition: {4}`nThumbnail: {5}" -f $m.app, $m.title, $m.channel, $m.playing, $where,
     $(if ($thumb) { '{0} KB' -f [Math]::Round($thumb.Length * 3 / 4 / 1024) } else { 'none' }))
   exit
 }
 
 # ---------- Main loop: look every 5 seconds, report changes at once and the rest every minute ----------
+# Changes are: another video, paused or playing again, and a jump in the video (seeking).
 
 Write-Log "Started (device $device, $site)"
-$video = $null       # @{ key; title; channel; start (ms); firstSeen; lastPlaying; thumbHash; thumbTried }
+$video = $null       # @{ key; title; channel; start (ms); firstSeen; lastPlaying; thumbHash; thumbTried; sentPlaying; sentPosition; sentRate }
 $reported = $false   # whether the website currently shows $video
 $lastSent = [datetime]::MinValue
 
@@ -202,9 +218,22 @@ while ($true) {
       if ($reported) { Send-Watching $null | Out-Null; Write-Log "Stopped: $($video.title)" }
       $video = $null; $reported = $false
     }
-    $ready = $video -and $m -and $video.key -eq $key -and $m.playing -and ($now - $video.firstSeen).TotalSeconds -ge $minSeconds
-    if ($ready -and (-not $reported -or ($now - $lastSent).TotalSeconds -ge 60)) {
-      $item = @{ title = $video.title; channel = $video.channel; start = $video.start }
+    $same = $video -and $m -and $video.key -eq $key
+    $send = $false
+    if ($same -and -not $reported) {
+      $send = $m.playing -and ($now - $video.firstSeen).TotalSeconds -ge $minSeconds
+    } elseif ($same) {
+      if ($m.playing -ne $video.sentPlaying) { $send = $true }
+      elseif ($m.playing -and ($now - $lastSent).TotalSeconds -ge 60) { $send = $true }
+      elseif ($null -ne $m.position -and $null -ne $video.sentPosition) {
+        $expected = $video.sentPosition
+        if ($m.playing) { $expected += ($now - $lastSent).TotalMilliseconds * $video.sentRate }
+        if ([Math]::Abs($m.position - $expected) -gt 4000) { $send = $true }
+      }
+    }
+    if ($send) {
+      $item = @{ title = $video.title; channel = $video.channel; start = $video.start; paused = -not $m.playing }
+      if ($null -ne $m.position) { $item.position = $m.position; $item.duration = $m.duration }
       # The thumbnail goes along once; afterwards its hash is enough.
       if ($video.thumbHash) { $item.thumbHash = $video.thumbHash }
       elseif (-not $video.thumbTried -and $m.props) {
@@ -217,6 +246,9 @@ while ($true) {
       if (-not $reported) { Write-Log "Watching: $($video.title) ($($video.channel))" }
       $reported = $true
       $lastSent = $now
+      $video.sentPlaying = $m.playing
+      $video.sentPosition = $m.position
+      $video.sentRate = $m.rate
     }
   } catch {
     Write-Log "Error: $($_.Exception.Message)"
