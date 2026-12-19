@@ -1,2 +1,5 @@
 config.json
 *.log
+bin/
+obj/
+out/

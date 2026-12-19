@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace PcPresence;
+
+/// <summary>
+/// The settings in config.json next to the exe – the same file and fields as the PowerShell
+/// version, plus a few new ones (sharing, hide, seenApps). Written back when changed in the window.
+/// </summary>
+public sealed class Config
+{
+    public SiteConfig Site { get; set; } = new();
+    public string Device { get; set; } = "pc";
+    /// <summary>A video counts once it has played this long (skips previews and quick clicks).</summary>
+    public int MinSeconds { get; set; } = 20;
+    /// <summary>Anything shorter is left out: YouTube reports its ads as the video, and Shorts.</summary>
+    public int MinDuration { get; set; } = 90;
+    /// <summary>Paused longer than this means stopped.</summary>
+    public int PauseSeconds { get; set; } = 60;
+    /// <summary>Apps to ignore: part of the app id Windows reports (e.g. "Spotify").</summary>
+    public List<string> ExcludeApps { get; set; } = new() { "Spotify" };
+    /// <summary>Regular expressions; a title or channel matching one is never sent (advanced, file only).</summary>
+    public List<string> Block { get; set; } = new();
+    /// <summary>Words; a title or channel containing one is never sent (case doesn't matter).</summary>
+    public List<string> Hide { get; set; } = new();
+    /// <summary>App ids seen playing something, for the list in the window.</summary>
+    public List<string> SeenApps { get; set; } = new();
+    /// <summary>Off = nothing is sent.</summary>
+    public bool Sharing { get; set; } = true;
+    /// <summary>The newest version on GitHub as last seen, and when that was checked.</summary>
+    public string? LatestVersion { get; set; }
+    public DateTimeOffset? LatestCheckedAt { get; set; }
+
+    public sealed class SiteConfig
+    {
+        public string Url { get; set; } = "https://mikubeam.de";
+        public string Token { get; set; } = "";
+    }
+
+    [JsonIgnore] public string SiteUrl => (string.IsNullOrWhiteSpace(Site.Url) ? "https://mikubeam.de" : Site.Url.Trim()).TrimEnd('/');
+    [JsonIgnore] public string Token => Site.Token?.Trim() ?? "";
+
+    public static string Folder => AppContext.BaseDirectory;
+    public static string FilePath => Path.Combine(Folder, "config.json");
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    private readonly object gate = new();
+
+    public static Config Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+                return JsonSerializer.Deserialize<Config>(File.ReadAllText(FilePath), Json) ?? new Config();
+        }
+        catch (Exception e)
+        {
+            Log.Write($"config.json unreadable, using defaults: {e.Message}");
+        }
+        return new Config();
+    }
+
+    public void Save()
+    {
+        lock (gate)
+        {
+            string tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Json));
+            File.Move(tmp, FilePath, true);
+        }
+    }
+
+    public bool IsExcluded(string app) =>
+        ExcludeApps.Any(a => !string.IsNullOrWhiteSpace(a) && app.Contains(a.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>On the hide list or matching a block pattern: never sent.</summary>
+    public bool IsHidden(string title, string channel)
+    {
+        string text = title + "\n" + channel;
+        foreach (string w in Hide)
+            if (!string.IsNullOrWhiteSpace(w) && text.Contains(w.Trim(), StringComparison.OrdinalIgnoreCase)) return true;
+        foreach (string pattern in Block)
+        {
+            if (string.IsNullOrWhiteSpace(pattern)) continue;
+            try
+            {
+                if (Regex.IsMatch(title, pattern, RegexOptions.IgnoreCase) || Regex.IsMatch(channel, pattern, RegexOptions.IgnoreCase))
+                    return true;
+            }
+            catch (ArgumentException) { /* a broken pattern blocks nothing */ }
+        }
+        return false;
+    }
+
+    /// <summary>Remembers an app seen playing; true if it is new.</summary>
+    public bool AddSeen(string app)
+    {
+        lock (gate)
+        {
+            if (SeenApps.Contains(app, StringComparer.OrdinalIgnoreCase)) return false;
+            SeenApps.Add(app);
+            return true;
+        }
+    }
+}

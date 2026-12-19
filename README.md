@@ -9,26 +9,46 @@ video. Every minute while a video plays, and right away when it is paused, plays
 it sends them to the website (`POST /api/watching`), so the row disappears by itself when the PC is
 off. The website shows "Watching · 12:34 / 45:00", Discord a progress bar (through discord-presence).
 
-Runs on Windows PowerShell 5.1 (`powershell.exe`, part of Windows). Nothing to install.
+A small tray app (Windows 10/11) with a window in the Windows 11 look, light or dark like Windows.
 
 ## Setup
 
-1. Copy `config.example.json` to `config.json` and put the website's `PRESENCE_TOKEN` into
-   `site.token` (the same token as in discord-presence).
-2. Check what it sees: `powershell -ExecutionPolicy Bypass -File pc-presence.ps1 -Show`
-3. Double-click `start-hidden.vbs`. It runs without a window and adds itself to the autostart;
-   `autostart.ps1 -Remove` takes it out again.
+1. Download `pc-presence.exe` from the [latest release](https://github.com/OctoMiku01/pc-presence/releases/latest)
+   and put it in a folder of its own (it keeps `config.json` and `pc-presence.log` next to it).
+   It needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0);
+   Windows offers to install it on the first start.
+2. Start it, enter the website's `PRESENCE_TOKEN` (the same token as in discord-presence) and press
+   **Test**.
+3. Switch on **Start with Windows**: it then starts in the tray when you sign in.
 
-`stop.cmd` stops it and clears the row on the website at once. The log is `pc-presence.log`.
+Closing the window keeps it running in the tray. Left click on the tray icon opens the window, right
+click shows what plays, **Sharing** and **Quit** (stops and clears the row on the website at once).
+The icon turns grey while Sharing is off.
+
+## The window
+
+- **Now:** the video as the website gets it, with thumbnail and position, and when it was last sent
+  (or why sending failed).
+- **Sharing:** off = nothing is sent, and the row disappears right away.
+- **Website:** address and token, **Test** checks both without changing anything.
+- **Apps:** every app Windows has seen playing something, each with a switch. Music players stay
+  off – songs come from the scrobbler apps.
+- **Hide:** words or channels, one per line; a video whose title or channel contains one is never
+  sent and disappears from the website at once.
+- **About:** the version and a check for a newer release on GitHub (also done by itself every few
+  hours while the window is open), the log and the folder.
 
 ## What counts
+
+`config.json` also holds settings without a place in the window:
 
 | Setting | Default | |
 |---|---|---|
 | `minSeconds` | 20 | A video shows up after playing this long (no previews or quick clicks). |
 | `minDuration` | 90 | Anything shorter is left out: YouTube Shorts, and ads. |
 | `pauseSeconds` | 60 | Paused longer than this counts as stopped. |
-| `excludeApps` | `["Spotify"]` | Apps to ignore (part of the app id Windows reports, see `-Show`). |
+| `excludeApps` | `["Spotify"]` | Apps to ignore (part of the app id; the **Apps** switches write here). |
+| `hide` | `[]` | Words; the **Hide** list. |
 | `block` | `[]` | Regular expressions; a title or channel matching one is never sent. |
 
 - **YouTube ads:** during an ad YouTube reports the ad as the video. While a YouTube page is open,
@@ -37,5 +57,25 @@ Runs on Windows PowerShell 5.1 (`powershell.exe`, part of Windows). Nothing to i
   The website checks every video against the song playing right now and hides it if it is that
   song, so a music video doesn't show up twice.
 - **Private tabs:** Windows doesn't say whether a browser tab is private, so videos in private /
-  incognito windows are sent too. Use `block`, or the pause on the website's `/admin`.
-- Only one copy runs at a time.
+  incognito windows are sent too. Use **Hide**, switch Sharing off, or the pause on the website's
+  `/admin`.
+- **Locked PC:** while the PC is locked Windows reports no media, so the row disappears after
+  `pauseSeconds`.
+- Only one copy runs at a time; starting it again opens the window.
+
+## Building
+
+```powershell
+dotnet publish src/PcPresence -c Release -o out
+```
+
+Needs the .NET 10 SDK and the Windows SDK (10.0.26100) for the media controls' metadata. The project
+makes its own projection of just the Windows APIs it uses (C#/WinRT), so the exe stays at about
+1.4 MB instead of 25 MB. A pushed tag `v*` builds it on GitHub Actions and publishes the release.
+
+## The PowerShell version (1.x)
+
+`pc-presence.ps1` is the earlier version: the same rules, without a window, for Windows PowerShell 5.1.
+`start-hidden.vbs` starts it and adds it to the autostart, `stop.cmd` stops it. Switching **Start with
+Windows** on in the app removes the script's autostart shortcut; both use the same lock, so only one
+of them runs.

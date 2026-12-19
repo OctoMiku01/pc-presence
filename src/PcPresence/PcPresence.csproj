@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- pc-presence: tray app that sends the video playing on this PC to the website. WPF with the
+       Windows 11 (Fluent) theme. The Windows media controls come from a projection made here with
+       C#/WinRT, only of the few namespaces needed: the full Windows SDK projection would add 24 MB. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Only for the tray icon (NotifyIcon); its menu is a WPF menu. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>pc-presence</AssemblyName>
+    <RootNamespace>PcPresence</RootNamespace>
+    <Version>2.0.0</Version>
+    <Product>pc-presence</Product>
+    <Description>Shows the video playing on this PC on the website</Description>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF0001: the Fluent theme counts as preview. CA1416: the media controls need Windows 10
+         1809; the TFM has no Windows version since the projection is made here (app.manifest: 10+). -->
+    <NoWarn>$(NoWarn);WPF0001;CA1416</NoWarn>
+
+    <!-- One exe; needs the .NET 10 Desktop Runtime. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <CsWinRTWindowsMetadata>10.0.26100.0</CsWinRTWindowsMetadata>
+    <CsWinRTIncludes>
+      Windows.Media.Control;
+      Windows.Media.MediaPlaybackType;
+      Windows.Media.MediaPlaybackAutoRepeatMode;
+      Windows.Foundation;
+      Windows.Storage.Streams
+    </CsWinRTIncludes>
+    <!-- File streams would pull in Windows.Storage and Windows.System as well. -->
+    <CsWinRTExcludes>
+      Windows.Storage.Streams.FileRandomAccessStream;
+      Windows.Storage.Streams.FileInputStream;
+      Windows.Storage.Streams.FileOutputStream;
+      Windows.Storage.Streams.RandomAccessStreamReference;
+      Windows.Storage.Streams.IFileRandomAccessStreamStatics;
+      Windows.Storage.Streams.IRandomAccessStreamReferenceStatics;
+      Windows.Foundation.Diagnostics
+    </CsWinRTExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
+    <Resource Include="app.ico" />
+  </ItemGroup>
+</Project>
