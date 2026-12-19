@@ -35,6 +35,8 @@ public sealed class Config
     /// with YouTube Premium or an ad blocker, and it can be wrong now and then: off then.
     /// </summary>
     public bool DetectAds { get; set; } = true;
+    /// <summary>The Start menu shortcut was made (on the first start); not made again if deleted.</summary>
+    public bool StartMenuShortcut { get; set; }
     /// <summary>App ids seen playing something, for the list in the window.</summary>
     public List<string> SeenApps { get; set; } = new();
     /// <summary>Off = nothing is sent.</summary>

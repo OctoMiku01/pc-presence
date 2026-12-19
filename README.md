@@ -21,6 +21,9 @@ A small tray app (Windows 10/11) with a window in the Windows 11 look, light or 
    **Test**.
 3. Switch on **Start with Windows**: it then starts in the tray when you sign in.
 
+On the first start it adds itself to the Start menu, so Windows search finds it (deleted, it stays
+deleted; if the exe moves, the shortcut moves along).
+
 Closing the window keeps it running in the tray. Left click on the tray icon opens the window, right
 click shows what plays, **Sharing** and **Quit** (stops and clears the row on the website at once).
 The icon turns grey while Sharing is off.

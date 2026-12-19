@@ -45,6 +45,7 @@ public partial class App : Application
 
         Config = Config.Load();
         if (!File.Exists(Config.FilePath)) Config.Save();
+        StartMenu.Ensure(Config);
         Watcher = new Watcher(Config);
         Watcher.Changed += () => Dispatcher.BeginInvoke(Refresh);
         Watcher.AppsChanged += () => Dispatcher.BeginInvoke(() => window?.ShowApps());
