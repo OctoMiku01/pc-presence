@@ -37,6 +37,7 @@ public sealed record Thumbnail(string Base64, BitmapSource Picture);
 public sealed class MediaReader
 {
     private GlobalSystemMediaTransportControlsSessionManager? manager;
+    private readonly NetflixReader netflix = new();
 
     /// <summary>Set when an app was seen for the first time (the window's app list changes).</summary>
     public bool SeenChanged;
@@ -63,6 +64,7 @@ public sealed class MediaReader
             .Concat(sessions.Where(s => current == null || s.SourceAppUserModelId != current.SourceAppUserModelId));
         Media? paused = null, shortOne = null;
         string[]? windows = null;
+        bool netflixSeen = false;
         foreach (var s in ordered)
         {
             var props = await Wait(s.TryGetMediaPropertiesAsync()).ConfigureAwait(false);
@@ -70,6 +72,15 @@ public sealed class MediaReader
             if (title.Length == 0) continue;
             string channel = (props!.Artist ?? "").Trim();
             string app = s.SourceAppUserModelId ?? "";
+            if (NetflixReader.Applies(title))
+            {
+                netflixSeen = true;
+                if (netflix.Current() is var (show, episode))
+                {
+                    title = show;
+                    channel = episode.Length > 0 ? episode : NetflixReader.Name;
+                }
+            }
             if (config.AddSeen(app)) SeenChanged = true;
             if (config.IsExcluded(app) || config.IsHidden(title, channel)) continue;
             var info = s.GetPlaybackInfo();
@@ -99,10 +110,16 @@ public sealed class MediaReader
                 media.Duration = (long)(length * 1000);
                 media.Position = (long)Math.Clamp(position, 0, media.Duration.Value);
             }
-            if (playing) return media;
+            if (playing) return Done(media);
             paused ??= media;
         }
-        return shortOne ?? paused;
+        return Done(shortOne ?? paused);
+
+        Media? Done(Media? result)
+        {
+            if (!netflixSeen) netflix.Reset();
+            return result;
+        }
     }
 
     private static string[] WindowTitles()

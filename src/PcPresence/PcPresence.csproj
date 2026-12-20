@@ -13,7 +13,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>pc-presence</AssemblyName>
     <RootNamespace>PcPresence</RootNamespace>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Product>pc-presence</Product>
     <Description>Shows the video playing on this PC on the website</Description>
     <ApplicationIcon>app.ico</ApplicationIcon>

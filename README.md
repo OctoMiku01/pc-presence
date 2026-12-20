@@ -62,6 +62,10 @@ The icon turns grey while Sharing is off.
   a title that no browser window shows counts as an ad, and the video before it just goes on. This
   can mistake a video for an ad when another YouTube tab is in front, so with YouTube Premium (or no
   ads anyway) switch **Detect YouTube ads** off. Short ads are left out by `minDuration` either way.
+- **Netflix:** Netflix tells Windows only "Netflix", in its app and in browsers. pc-presence reads
+  the series and episode (or the film) from the player's controls instead, the way a screen reader
+  does, and keeps the last one read while the controls are hidden. After Netflix moves on to the
+  next episode by itself, the new title shows once the controls appear again (move the mouse).
 - **Music videos:** music is already covered by the scrobbler apps (Web Scrobbler, Pano Scrobbler).
   The website checks every video against the song playing right now and hides it if it is that
   song, so a music video doesn't show up twice.
