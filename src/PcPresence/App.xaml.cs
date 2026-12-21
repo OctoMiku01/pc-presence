@@ -19,6 +19,7 @@ public partial class App : Application
     private EventWaitHandle? showSignal;
     private readonly CancellationTokenSource stop = new();
     private Task? watching;
+    private Task? discordFallback;
     private Task? updating;
     private Tray? tray;
     private MainWindow? window;
@@ -27,6 +28,7 @@ public partial class App : Application
 
     public Config Config { get; private set; } = null!;
     public Watcher Watcher { get; private set; } = null!;
+    public DiscordFallbackEngine DiscordFallback { get; private set; } = null!;
     public ReleaseInfo? LatestRelease { get; private set; }
     public bool IsWindowVisible => window is { IsVisible: true };
 
@@ -58,8 +60,11 @@ public partial class App : Application
         Watcher = new Watcher(Config);
         Watcher.Changed += () => Dispatcher.BeginInvoke(Refresh);
         Watcher.AppsChanged += () => Dispatcher.BeginInvoke(() => window?.ShowApps());
+        DiscordFallback = new DiscordFallbackEngine(Config);
+        DiscordFallback.Changed += () => Dispatcher.BeginInvoke(Refresh);
         tray = new Tray(this);
         watching = Task.Run(() => Watcher.RunAsync(stop.Token));
+        discordFallback = Task.Run(() => DiscordFallback.RunAsync(stop.Token));
         updating = Task.Run(() => UpdateLoopAsync(stop.Token));
         SessionEnding += (_, _) => Quit();
         if (!trayOnly) ShowWindow();
@@ -303,7 +308,8 @@ public partial class App : Application
         try
         {
             if (watching != null) await watching.WaitAsync(TimeSpan.FromSeconds(5));
-            await Watcher.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            if (discordFallback != null) await discordFallback.WaitAsync(TimeSpan.FromSeconds(5));
+            await Task.WhenAll(Watcher.StopAsync(), DiscordFallback.StopAsync()).WaitAsync(TimeSpan.FromSeconds(5));
         }
         catch (Exception) { /* quit anyway */ }
         Log.Write("Quit");

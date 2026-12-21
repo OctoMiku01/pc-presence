@@ -66,10 +66,12 @@
 
         <!-- Segmented Pill Navigation -->
         <Border Grid.Row="2" Background="{DynamicResource NavTrackBrush}" CornerRadius="9" Padding="3" Margin="0,0,0,12">
-            <UniformGrid Columns="3">
+            <UniformGrid Columns="4">
                 <RadioButton x:Name="TabNow" Content="Now" GroupName="NavTabs" Style="{StaticResource NavTab}"
                              IsChecked="True" Checked="OnTabChanged" />
                 <RadioButton x:Name="TabApps" Content="Apps &amp; Filter" GroupName="NavTabs" Style="{StaticResource NavTab}"
+                             Checked="OnTabChanged" />
+                <RadioButton x:Name="TabDiscord" Content="Discord" GroupName="NavTabs" Style="{StaticResource NavTab}"
                              Checked="OnTabChanged" />
                 <RadioButton x:Name="TabSettings" Content="Settings" GroupName="NavTabs" Style="{StaticResource NavTab}"
                              Checked="OnTabChanged" />
@@ -280,7 +282,105 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Tab 3: Settings -->
+        <!-- Tab 3: Discord Fallback -->
+        <ScrollViewer x:Name="PanelDiscord" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel>
+                <!-- Status & Mode card -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Border x:Name="DiscordStatusPill" DockPanel.Dock="Right"
+                                    Background="{DynamicResource BadgeNeutralBgBrush}" CornerRadius="10"
+                                    Padding="8,2" VerticalAlignment="Center">
+                                <TextBlock x:Name="DiscordStatusPillText" Text="Off" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource BadgeNeutralTextBrush}" />
+                            </Border>
+                            <TextBlock Text="Discord Fallback" Style="{StaticResource CardLabel}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock x:Name="DiscordFallbackHint" Style="{StaticResource Hint}" Margin="0,0,0,10"
+                                   Text="Takes over discord-presence's Music, Video, and Games jobs when it is offline and Discord desktop is running here. Independent of Watching snooze." />
+                        <DockPanel>
+                            <ComboBox x:Name="DiscordModeBox" DockPanel.Dock="Right" MinWidth="132" VerticalAlignment="Center"
+                                      SelectionChanged="OnDiscordModeChanged" Margin="12,0,0,0">
+                                <ComboBoxItem Content="Auto" Tag="auto" />
+                                <ComboBoxItem Content="Force On" Tag="force" />
+                                <ComboBoxItem Content="Off" Tag="off" />
+                            </ComboBox>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Mode" FontSize="13.5" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock x:Name="DiscordLeaderText" Style="{StaticResource Hint}" Margin="0,1,0,0"
+                                           Text="Leader: checking…" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource CardDivider}" Margin="0,10,0,8" />
+                        <TextBlock x:Name="DiscordLiveSummary" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                                   Text="Music: idle · Video: idle · Games: idle" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Job toggles -->
+                <Border Style="{StaticResource Card}" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="Jobs" Style="{StaticResource CardLabel}" Margin="0,0,0,6" />
+                        <DockPanel>
+                            <CheckBox x:Name="DiscordMusicSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                      Checked="OnDiscordOptionChanged" Unchecked="OnDiscordOptionChanged" />
+                            <TextBlock Text="Music (Listening to)" FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </DockPanel>
+                        <Border Style="{StaticResource CardDivider}" />
+                        <DockPanel>
+                            <CheckBox x:Name="DiscordWatchingSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                      Checked="OnDiscordOptionChanged" Unchecked="OnDiscordOptionChanged" />
+                            <TextBlock Text="Video (Watching)" FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </DockPanel>
+                        <Border Style="{StaticResource CardDivider}" />
+                        <DockPanel>
+                            <CheckBox x:Name="DiscordGamesSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                      Checked="OnDiscordOptionChanged" Unchecked="OnDiscordOptionChanged" />
+                            <TextBlock Text="Games (Bot → /api/presence)" FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </DockPanel>
+                        <Border Style="{StaticResource CardDivider}" />
+                        <DockPanel>
+                            <CheckBox x:Name="DiscordSpotifySwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                      Checked="OnDiscordOptionChanged" Unchecked="OnDiscordOptionChanged" />
+                            <TextBlock Text="Step aside for Spotify" FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Local Discord credentials -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Discord Credentials (local only)" Style="{StaticResource CardLabel}" Margin="0,0,0,8" />
+                        <TextBlock Text="Music Client ID" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="DiscordClientIdBox" LostFocus="OnDiscordCredsChanged" />
+                        <TextBlock Text="Watching Client ID" Style="{StaticResource FieldLabel}" Margin="0,8,0,4" />
+                        <TextBox x:Name="DiscordWatchIdBox" LostFocus="OnDiscordCredsChanged" />
+                        <TextBlock Text="Bot Token" Style="{StaticResource FieldLabel}" Margin="0,8,0,4" />
+                        <PasswordBox x:Name="DiscordBotTokenBox" LostFocus="OnDiscordCredsChanged" />
+                        <TextBlock Text="Discord User ID" Style="{StaticResource FieldLabel}" Margin="0,8,0,4" />
+                        <TextBox x:Name="DiscordUserIdBox" LostFocus="OnDiscordCredsChanged" />
+                        <DockPanel Margin="0,10,0,0">
+                            <Button x:Name="DiscordTestButton" DockPanel.Dock="Right" Content="Test Discord"
+                                    Style="{StaticResource CompactButton}" Click="OnTestDiscord" MinWidth="92" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="DiscordTestIcon" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                           VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="DiscordTestResult" Style="{StaticResource Hint}" VerticalAlignment="Center"
+                                           TextWrapping="Wrap" MaxWidth="280" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Tab 4: Settings -->
         <ScrollViewer x:Name="PanelSettings" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
             <StackPanel>
                 <!-- Website card -->

@@ -46,11 +46,46 @@ public sealed class Config
     /// <summary>The newest version on GitHub as last seen, and when that was checked.</summary>
     public string? LatestVersion { get; set; }
     public DateTimeOffset? LatestCheckedAt { get; set; }
+    /// <summary>Optional local Discord RPC &amp; Bot Gateway fallback when discord-presence is unavailable.</summary>
+    public DiscordFallbackConfig Discord { get; set; } = new();
 
     public sealed class SiteConfig
     {
         public string Url { get; set; } = "https://mikubeam.de";
         public string Token { get; set; } = "";
+    }
+
+    public sealed class DiscordEnabledConfig
+    {
+        public bool Music { get; set; } = true;
+        public bool Watching { get; set; } = true;
+        public bool Games { get; set; } = true;
+    }
+
+    public sealed class DiscordFallbackConfig
+    {
+        /// <summary>"auto" (take over when discord-presence is offline and Discord desktop is open), "force", or "off".</summary>
+        public string Mode { get; set; } = "auto";
+        public string ClientId { get; set; } = "";
+        public string WatchingClientId { get; set; } = "";
+        public string BotToken { get; set; } = "";
+        public string UserId { get; set; } = "";
+        public bool SpotifyStepAside { get; set; } = true;
+        public DiscordEnabledConfig Enabled { get; set; } = new();
+
+        [JsonIgnore] public string NormalizedMode => (Mode ?? "auto").Trim().ToLowerInvariant() switch
+        {
+            "force" => "force",
+            "off" => "off",
+            _ => "auto",
+        };
+        [JsonIgnore] public string CleanClientId => (ClientId ?? "").Trim();
+        [JsonIgnore] public string CleanWatchingClientId => (WatchingClientId ?? "").Trim();
+        [JsonIgnore] public string CleanBotToken => (BotToken ?? "").Trim();
+        [JsonIgnore] public string CleanUserId => (UserId ?? "").Trim();
+        [JsonIgnore] public bool MusicConfigured => CleanClientId.Length > 0;
+        [JsonIgnore] public bool WatchingConfigured => CleanWatchingClientId.Length > 0;
+        [JsonIgnore] public bool GamesConfigured => CleanBotToken.Length > 0 && CleanUserId.Length > 0;
     }
 
     [JsonIgnore] public string SiteUrl => (string.IsNullOrWhiteSpace(Site.Url) ? "https://mikubeam.de" : Site.Url.Trim()).TrimEnd('/');

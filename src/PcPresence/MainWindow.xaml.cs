@@ -37,6 +37,7 @@ public partial class MainWindow : Window
         UrlBox.Text = config.SiteUrl;
         TokenBox.Password = config.Token;
         AdsSwitch.IsChecked = config.DetectAds;
+        InitDiscordUi();
         ShowPause();
         ShowHideChips();
         HeaderVersion.Text = "v" + Updates.Installed;
@@ -71,10 +72,12 @@ public partial class MainWindow : Window
 
     private void OnTabChanged(object sender, RoutedEventArgs e)
     {
-        if (PanelNow == null || PanelApps == null || PanelSettings == null) return;
+        if (PanelNow == null || PanelApps == null || PanelDiscord == null || PanelSettings == null) return;
         PanelNow.Visibility = TabNow.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelApps.Visibility = TabApps.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PanelDiscord.Visibility = TabDiscord.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelSettings.Visibility = TabSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (TabDiscord.IsChecked == true) RenderDiscord();
         if (TabSettings.IsChecked == true) ShowLog();
     }
 
@@ -287,9 +290,120 @@ public partial class MainWindow : Window
         else if (w.LastOk is DateTimeOffset ok) Sent("\uE73E", $"Last sent to {host} {Ago(ok)}", "StatusOkBrush");
         else Sent("", "Start a video in a browser or app", null);
 
-        // Keep Recent activity log fresh while Settings tab is visible.
+        // Keep Recent activity log and Discord fallback fresh while visible.
+        if (TabDiscord.IsChecked == true) RenderDiscord();
         if (TabSettings.IsChecked == true && Log.Version != lastLogVersion)
             ShowLog();
+    }
+
+    // ---------- Discord Fallback ----------
+
+    private void InitDiscordUi()
+    {
+        var d = config.Discord;
+        rendering = true;
+        string mode = d.NormalizedMode;
+        var modeItem = DiscordModeBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == mode);
+        DiscordModeBox.SelectedItem = modeItem ?? DiscordModeBox.Items[0];
+        DiscordMusicSwitch.IsChecked = d.Enabled.Music;
+        DiscordWatchingSwitch.IsChecked = d.Enabled.Watching;
+        DiscordGamesSwitch.IsChecked = d.Enabled.Games;
+        DiscordSpotifySwitch.IsChecked = d.SpotifyStepAside;
+        DiscordClientIdBox.Text = d.ClientId;
+        DiscordWatchIdBox.Text = d.WatchingClientId;
+        DiscordBotTokenBox.Password = d.BotToken;
+        DiscordUserIdBox.Text = d.UserId;
+        rendering = false;
+    }
+
+    private void RenderDiscord()
+    {
+        var df = app.DiscordFallback;
+        DiscordStatusPillText.Text = df.StatusSummary;
+        string pillBg = df.IsActive ? "MikuAccentContainerBrush" : "BadgeNeutralBgBrush";
+        string pillFg = df.IsActive ? "MikuOnAccentContainerBrush"
+            : df.LastError != null ? "StatusErrorBrush"
+            : "BadgeNeutralTextBrush";
+        DiscordStatusPill.SetResourceReference(Border.BackgroundProperty, pillBg);
+        DiscordStatusPillText.SetResourceReference(TextBlock.ForegroundProperty, pillFg);
+
+        string leaderLabel = df.CurrentLeader switch
+        {
+            "primary" => "discord-presence",
+            "pc" => "pc-presence (this PC)",
+            "phone" => "phone-presence",
+            _ => "none",
+        };
+        string pipeText = df.DiscordPipeAvailable ? "Discord open" : "Discord closed";
+        DiscordLeaderText.Text = $"Leader: {leaderLabel} · {pipeText}";
+
+        string musicText = df.CurrentTrack != null ? $"{df.CurrentTrack.Artist} – {df.CurrentTrack.Name}" : "idle";
+        string watchText = df.CurrentVideo != null ? df.CurrentVideo.Title : "idle";
+        string gamesText = df.CurrentGames.Count > 0 ? string.Join(", ", df.CurrentGames.Select(g => g.Name)) : "idle";
+        DiscordLiveSummary.Text = $"Music: {musicText}\nVideo: {watchText}\nGames: {gamesText}";
+    }
+
+    private void OnDiscordModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (rendering || DiscordModeBox.SelectedItem is not ComboBoxItem { Tag: string tag }) return;
+        if (config.Discord.Mode == tag) return;
+        config.Discord.Mode = tag;
+        config.Save();
+        app.DiscordFallback.Poke();
+        ShowSaved();
+        RenderDiscord();
+    }
+
+    private void OnDiscordOptionChanged(object sender, RoutedEventArgs e)
+    {
+        if (rendering) return;
+        var d = config.Discord;
+        d.Enabled.Music = DiscordMusicSwitch.IsChecked == true;
+        d.Enabled.Watching = DiscordWatchingSwitch.IsChecked == true;
+        d.Enabled.Games = DiscordGamesSwitch.IsChecked == true;
+        d.SpotifyStepAside = DiscordSpotifySwitch.IsChecked == true;
+        config.Save();
+        app.DiscordFallback.Poke();
+        ShowSaved();
+    }
+
+    private void SaveDiscordCreds()
+    {
+        var d = config.Discord;
+        string cId = DiscordClientIdBox.Text.Trim();
+        string wId = DiscordWatchIdBox.Text.Trim();
+        string bot = DiscordBotTokenBox.Password.Trim();
+        string uid = DiscordUserIdBox.Text.Trim();
+        if (cId == d.ClientId && wId == d.WatchingClientId && bot == d.BotToken && uid == d.UserId) return;
+        d.ClientId = cId;
+        d.WatchingClientId = wId;
+        d.BotToken = bot;
+        d.UserId = uid;
+        config.Save();
+        app.DiscordFallback.Poke();
+        ShowSaved();
+    }
+
+    private void OnDiscordCredsChanged(object sender, RoutedEventArgs e) => SaveDiscordCreds();
+
+    private async void OnTestDiscord(object sender, RoutedEventArgs e)
+    {
+        SaveDiscordCreds();
+        DiscordTestButton.IsEnabled = false;
+        Result(DiscordTestIcon, DiscordTestResult, "", "Testing…", null);
+        try
+        {
+            var d = config.Discord;
+            var res = await DiscordSiteClient.TestDiscordAsync(d.ClientId, d.WatchingClientId, d.BotToken);
+            string msg = $"Bot: {res.BotUsername} · Music: {res.MusicAppName}";
+            if (res.WatchingAppName != null) msg += $" · Watch: {res.WatchingAppName}";
+            Result(DiscordTestIcon, DiscordTestResult, "\uE73E", msg, "StatusOkBrush");
+        }
+        catch (Exception ex)
+        {
+            Result(DiscordTestIcon, DiscordTestResult, "\uE783", Website.Reason(ex), "StatusErrorBrush");
+        }
+        DiscordTestButton.IsEnabled = true;
     }
 
     private async System.Threading.Tasks.Task PollOtherDeviceAsync(bool force)
@@ -430,6 +544,7 @@ public partial class MainWindow : Window
         config.Site.Token = token;
         config.Save();
         app.Watcher.Poke();
+        app.DiscordFallback.Poke();
         ShowSaved();
     }
 
