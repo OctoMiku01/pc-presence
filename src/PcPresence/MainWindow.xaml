@@ -3,168 +3,376 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="pc-presence"
         Icon="app.ico"
-        Width="500" Height="780" MinWidth="440" MinHeight="420"
+        Background="{DynamicResource AppBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        Width="480" Height="560" MinWidth="420" MinHeight="440"
         WindowStartupLocation="CenterScreen">
-    <!-- What is reported right now, Sharing and autostart, website, apps, hide list, about.
-         Closing the window keeps the app running in the tray. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="20,12,20,20">
+    <!-- Compact tabbed UI: Now, Apps & Filter, Settings. Closing keeps the app in the tray. -->
+    <Grid Margin="16,12,16,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <!-- A newer version on GitHub. -->
-            <Border x:Name="UpdateCard" Style="{StaticResource Card}" Visibility="Collapsed"
-                    Background="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="0">
-                <DockPanel>
-                    <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Download" Click="OnDownload" />
-                    <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"
-                               Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                </DockPanel>
-            </Border>
-
-            <!-- Now: the video being reported. -->
-            <Border Style="{StaticResource Card}" Padding="16">
-                <StackPanel>
-                    <TextBlock x:Name="NowLabel" Style="{StaticResource CardLabel}" />
-                    <Grid x:Name="NowVideo">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Border x:Name="NowThumb" Width="160" Height="90" CornerRadius="6" Margin="0,0,14,0"
-                                Background="{DynamicResource ControlAltFillColorSecondaryBrush}">
-                            <TextBlock x:Name="NowThumbIcon" Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="24"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock x:Name="NowTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
-                                       TextTrimming="CharacterEllipsis" MaxHeight="66" />
-                            <TextBlock x:Name="NowChannel" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                    </Grid>
-                    <ProgressBar x:Name="NowProgress" Margin="0,14,0,0" Maximum="1000" />
-                    <DockPanel x:Name="NowTimes" Margin="0,4,0,0">
-                        <TextBlock x:Name="NowDuration" DockPanel.Dock="Right" Style="{StaticResource Hint}" />
-                        <TextBlock x:Name="NowPosition" Style="{StaticResource Hint}" />
-                    </DockPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <TextBlock x:Name="NowSentIcon" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                   VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBlock x:Name="NowSent" Style="{StaticResource Hint}" VerticalAlignment="Center" />
-                    </StackPanel>
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="2,0,2,10">
+            <!-- Inline Saved feedback pill -->
+            <Border x:Name="SavedPill" DockPanel.Dock="Right" Visibility="Collapsed"
+                    Background="{DynamicResource MikuAccentContainerBrush}"
+                    BorderBrush="{DynamicResource MikuAccentBrush}" BorderThickness="1"
+                    CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                               Foreground="{DynamicResource MikuOnAccentContainerBrush}"
+                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBlock Text="Saved" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource MikuOnAccentContainerBrush}"
+                               VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
 
-            <!-- Sharing and autostart. -->
-            <Border Style="{StaticResource Card}" Padding="16,6">
-                <StackPanel>
-                    <DockPanel Margin="0,8">
-                        <CheckBox x:Name="SharingSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
-                                  Checked="OnSharing" Unchecked="OnSharing" ToolTip="Sharing" />
-                        <StackPanel>
-                            <TextBlock Text="Sharing" FontSize="14" />
-                            <TextBlock x:Name="SharingHint" Style="{StaticResource Hint}" />
-                        </StackPanel>
-                    </DockPanel>
-                    <Separator Margin="0,2" />
-                    <DockPanel Margin="0,8">
-                        <CheckBox x:Name="AutostartSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
-                                  Checked="OnAutostart" Unchecked="OnAutostart" ToolTip="Start with Windows" />
-                        <StackPanel>
-                            <TextBlock Text="Start with Windows" FontSize="14" />
-                            <TextBlock x:Name="AutostartHint" Style="{StaticResource Hint}" />
-                        </StackPanel>
-                    </DockPanel>
-                    <Separator Margin="0,2" />
-                    <DockPanel Margin="0,8">
-                        <ComboBox x:Name="PauseBox" DockPanel.Dock="Right" MinWidth="130" VerticalAlignment="Center"
-                                  SelectionChanged="OnPauseChanged" Margin="12,0,0,0">
-                            <ComboBoxItem Content="1 minute" Tag="60" />
-                            <ComboBoxItem Content="5 minutes" Tag="300" />
-                            <ComboBoxItem Content="10 minutes" Tag="600" />
-                            <ComboBoxItem Content="30 minutes" Tag="1800" />
-                            <ComboBoxItem Content="1 hour" Tag="3600" />
-                            <ComboBoxItem Content="Always" Tag="0" />
-                        </ComboBox>
-                        <StackPanel>
-                            <TextBlock Text="Show paused videos" FontSize="14" />
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="How long a paused video stays on the website (as “Paused”). A closed tab or a locked PC ends it after a minute either way." />
-                        </StackPanel>
-                    </DockPanel>
-                </StackPanel>
-            </Border>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Grid Width="24" Height="24" Margin="0,0,8,0">
+                    <Ellipse Fill="{DynamicResource MikuBrandBrush}" />
+                    <Polygon Points="9,7 18,12 9,17" Fill="White" />
+                </Grid>
+                <TextBlock Text="pc-presence" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <Border Background="{DynamicResource BadgeNeutralBgBrush}" CornerRadius="5" Padding="6,1"
+                        Margin="8,1,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderVersion" FontSize="10.5" FontWeight="Medium"
+                               Foreground="{DynamicResource BadgeNeutralTextBrush}" />
+                </Border>
+            </StackPanel>
+        </DockPanel>
 
-            <!-- Website -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Website" Style="{StaticResource CardLabel}" />
-                    <TextBlock Text="Address" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="UrlBox" LostFocus="OnWebsiteChanged" />
-                    <TextBlock Text="Token (PRESENCE_TOKEN)" Style="{StaticResource FieldLabel}" Margin="0,10,0,4" />
-                    <PasswordBox x:Name="TokenBox" LostFocus="OnWebsiteChanged" />
-                    <DockPanel Margin="0,10,0,0">
-                        <Button x:Name="TestButton" DockPanel.Dock="Right" Content="Test" Click="OnTest" MinWidth="80" />
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="TestIcon" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                       VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBlock x:Name="TestResult" Style="{StaticResource Hint}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </DockPanel>
-                </StackPanel>
-            </Border>
+        <!-- Update banner (when a newer release is available on GitHub) -->
+        <Border x:Name="UpdateCard" Grid.Row="1" Visibility="Collapsed"
+                Background="{DynamicResource MikuAccentBrush}" CornerRadius="8"
+                Padding="12,8" Margin="0,0,0,10">
+            <DockPanel>
+                <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Update" Click="OnUpdateClick"
+                        Padding="10,4" FontSize="12" FontWeight="SemiBold" Cursor="Hand"
+                        Background="{DynamicResource MikuOnAccentBrush}"
+                        Foreground="{DynamicResource MikuAccentBrush}"
+                        BorderThickness="0" />
+                <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"
+                           FontSize="12" FontWeight="Medium"
+                           Foreground="{DynamicResource MikuOnAccentBrush}" />
+            </DockPanel>
+        </Border>
 
-            <!-- Apps -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Apps" Style="{StaticResource CardLabel}" />
-                    <StackPanel x:Name="AppsList" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                               Text="Every app Windows has seen playing something. Switched off, it is ignored – music players stay off, songs come from the scrobbler." />
-                </StackPanel>
-            </Border>
+        <!-- Segmented Pill Navigation -->
+        <Border Grid.Row="2" Background="{DynamicResource NavTrackBrush}" CornerRadius="9" Padding="3" Margin="0,0,0,12">
+            <UniformGrid Columns="3">
+                <RadioButton x:Name="TabNow" Content="Now" GroupName="NavTabs" Style="{StaticResource NavTab}"
+                             IsChecked="True" Checked="OnTabChanged" />
+                <RadioButton x:Name="TabApps" Content="Apps &amp; Filter" GroupName="NavTabs" Style="{StaticResource NavTab}"
+                             Checked="OnTabChanged" />
+                <RadioButton x:Name="TabSettings" Content="Settings" GroupName="NavTabs" Style="{StaticResource NavTab}"
+                             Checked="OnTabChanged" />
+            </UniformGrid>
+        </Border>
 
-            <!-- YouTube ads -->
-            <Border Style="{StaticResource Card}" Padding="16,6">
-                <DockPanel Margin="0,8">
-                    <CheckBox x:Name="AdsSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
-                              Checked="OnAds" Unchecked="OnAds" ToolTip="Detect YouTube ads" Margin="12,0,0,0" />
+        <!-- Tab 1: Now -->
+        <ScrollViewer x:Name="PanelNow" Grid.Row="3" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Active / Idle Now card -->
+                <Border Style="{StaticResource Card}" Padding="14,13">
                     <StackPanel>
-                        <TextBlock Text="Detect YouTube ads" FontSize="14" />
-                        <TextBlock Style="{StaticResource Hint}"
-                                   Text="During an ad YouTube reports the ad as the video; this keeps it off the website. Switch it off if you have YouTube Premium or get no ads anyway: it goes by the browser's window title and can mistake a video for an ad when another YouTube tab is in front." />
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- Playback speed pill -->
+                                <Border x:Name="SpeedBadge" Visibility="Collapsed"
+                                        Background="{DynamicResource MikuAccentContainerBrush}"
+                                        CornerRadius="5" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="SpeedText" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource MikuOnAccentContainerBrush}" />
+                                </Border>
+                                <!-- LIVE pill -->
+                                <Border x:Name="LiveBadge" Visibility="Collapsed"
+                                        Background="{DynamicResource LiveBadgeBgBrush}"
+                                        CornerRadius="5" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="5" Height="5" Fill="White" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                        <TextBlock Text="LIVE" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                    </StackPanel>
+                                </Border>
+                                <!-- Quick-Hide dropdown button -->
+                                <Button x:Name="HideNowButton" Visibility="Collapsed" Content="Hide ▾"
+                                        Style="{StaticResource CompactButton}" Padding="8,2" FontSize="11"
+                                        Click="OnHideNowClick" ToolTip="Hide this title or channel" />
+                            </StackPanel>
+                            <TextBlock x:Name="NowLabel" Style="{StaticResource CardLabel}" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+
+                        <!-- Active video -->
+                        <Grid x:Name="NowVideo">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="NowThumb" Width="144" Height="81" CornerRadius="7" Margin="0,0,12,0"
+                                    Background="{DynamicResource SubtleBgBrush}">
+                                <TextBlock x:Name="NowThumbIcon" Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="22"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="NowTitle" FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           TextTrimming="CharacterEllipsis" MaxHeight="60"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock x:Name="NowChannel" Margin="0,3,0,0" FontSize="12"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ProgressBar x:Name="NowProgress" Margin="0,12,0,0" Maximum="1000" Height="4" />
+                        <DockPanel x:Name="NowTimes" Margin="0,4,0,0">
+                            <TextBlock x:Name="NowDuration" DockPanel.Dock="Right" Style="{StaticResource Hint}" />
+                            <TextBlock x:Name="NowPosition" Style="{StaticResource Hint}" />
+                        </DockPanel>
+
+                        <!-- Hidden by rule status (when nothing unhidden plays) -->
+                        <Border x:Name="HiddenRow" Visibility="Collapsed"
+                                Background="{DynamicResource SubtleBgBrush}" CornerRadius="6"
+                                Padding="9,6" Margin="0,2,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xED1A;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock x:Name="HiddenText" Style="{StaticResource Hint}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Last watched compact placeholder (when idle) -->
+                        <Border x:Name="LastWatchedRow" Visibility="Collapsed"
+                                Background="{DynamicResource SubtleBgBrush}" CornerRadius="7"
+                                Padding="8,7" Margin="0,4,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="LastThumb" Width="64" Height="36" CornerRadius="5" Margin="0,0,10,0"
+                                        Background="{DynamicResource CardBorderBrush}">
+                                    <TextBlock x:Name="LastThumbIcon" Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <DockPanel>
+                                        <TextBlock x:Name="LastAgo" DockPanel.Dock="Right" FontSize="10.5"
+                                                   Foreground="{DynamicResource TextMutedBrush}" Margin="6,0,0,0" />
+                                        <TextBlock Text="Last watched" FontSize="10.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource MikuAccentBrush}" />
+                                    </DockPanel>
+                                    <TextBlock x:Name="LastTitle" FontSize="12" FontWeight="Medium"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock x:Name="LastMeta" FontSize="11"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Other device active on website banner -->
+                        <Border x:Name="OtherDeviceBanner" Visibility="Collapsed"
+                                Background="{DynamicResource MikuAccentContainerBrush}"
+                                BorderBrush="{DynamicResource MikuAccentBrush}" BorderThickness="1"
+                                CornerRadius="7" Padding="9,6" Margin="0,8,0,0">
+                            <DockPanel>
+                                <TextBlock x:Name="OtherDeviceIcon" DockPanel.Dock="Left" Text="&#xE8EA;" FontFamily="{StaticResource IconFont}"
+                                           FontSize="12" Foreground="{DynamicResource MikuOnAccentContainerBrush}"
+                                           VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock x:Name="OtherDeviceText" FontSize="11.5" FontWeight="Medium"
+                                           TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource MikuOnAccentContainerBrush}" />
+                            </DockPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardDivider}" Margin="0,12,0,8" />
+
+                        <!-- Website status line -->
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="NowSentIcon" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                       VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock x:Name="NowSent" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                        </StackPanel>
                     </StackPanel>
-                </DockPanel>
-            </Border>
+                </Border>
 
-            <!-- Hide list -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Hide" Style="{StaticResource CardLabel}" />
-                    <TextBox x:Name="HideBox" AcceptsReturn="True" MinLines="3" TextWrapping="Wrap"
-                             VerticalScrollBarVisibility="Auto" MaxHeight="140" LostFocus="OnHideChanged" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                               Text="One word or channel per line. A video whose title or channel contains one is never sent – for private windows, too: Windows doesn't say whether a tab is private." />
-                </StackPanel>
-            </Border>
-
-            <!-- About -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="About" Style="{StaticResource CardLabel}" />
+                <!-- Sharing & Snooze card -->
+                <Border Style="{StaticResource Card}" Padding="14,11">
                     <DockPanel>
-                        <Button x:Name="CheckButton" DockPanel.Dock="Right" Content="Check for update" Click="OnCheckUpdate" />
-                        <TextBlock x:Name="VersionText" VerticalAlignment="Center" FontSize="14" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="SnoozeButton" Content="Snooze ▾" Style="{StaticResource CompactButton}"
+                                    Margin="0,0,10,0" Click="OnSnoozeClick" ToolTip="Temporarily pause sharing" />
+                            <CheckBox x:Name="SharingSwitch" Style="{StaticResource Switch}"
+                                      Checked="OnSharing" Unchecked="OnSharing" ToolTip="Sharing" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="Sharing" FontSize="13.5" FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock x:Name="SharingHint" Style="{StaticResource Hint}" Margin="0,1,0,0" />
+                        </StackPanel>
                     </DockPanel>
-                    <TextBlock x:Name="CheckResult" Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="Collapsed" />
-                    <WrapPanel Margin="0,10,0,0">
-                        <Button Content="Open log" Click="OnOpenLog" Margin="0,0,8,0" />
-                        <Button Content="Open folder" Click="OnOpenFolder" Margin="0,0,8,0" />
-                        <Button Content="Source code" Click="OnSource" Margin="0,0,8,0" />
-                        <Button Content="Quit" Click="OnQuit" ToolTip="Stops sending and clears the row on the website" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Tab 2: Apps & Filter -->
+        <ScrollViewer x:Name="PanelApps" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel>
+                <!-- Apps card -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Apps" Style="{StaticResource CardLabel}" Margin="0,0,0,6" />
+                        <StackPanel x:Name="AppsList" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                   Text="Every app Windows has seen playing media. Switched off, it is ignored (keep music players off when using a scrobbler)." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Hide list as removable Chips/Tags -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Hide rules" Style="{StaticResource CardLabel}" Margin="0,0,0,8" />
+                        <DockPanel Margin="0,0,0,8">
+                            <Button x:Name="AddHideButton" DockPanel.Dock="Right" Content="Add"
+                                    Style="{StaticResource CompactButton}" Margin="6,0,0,0"
+                                    Padding="12,4" Click="OnAddHideClick" />
+                            <Grid>
+                                <TextBox x:Name="HideInput" KeyDown="OnHideInputKeyDown"
+                                         TextChanged="OnHideInputTextChanged" VerticalContentAlignment="Center" />
+                                <TextBlock x:Name="HidePlaceholder" Text="Add word or channel…"
+                                           FontSize="12" IsHitTestVisible="False" VerticalAlignment="Center"
+                                           Margin="9,0,8,0" Foreground="{DynamicResource TextMutedBrush}" />
+                            </Grid>
+                        </DockPanel>
+                        <WrapPanel x:Name="HideChips" />
+                        <TextBlock x:Name="HideEmptyHint" Style="{StaticResource Hint}"
+                                   Text="No hide rules yet. Videos matching a word or channel here are never sent." />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                   Text="Case-insensitive match against title or channel — useful for private windows too." />
+                    </StackPanel>
+                </Border>
+
+                <!-- YouTube ads card -->
+                <Border Style="{StaticResource Card}" Padding="14,11">
+                    <DockPanel>
+                        <CheckBox x:Name="AdsSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                  Checked="OnAds" Unchecked="OnAds" ToolTip="Detect YouTube ads" Margin="12,0,0,0" />
+                        <StackPanel>
+                            <TextBlock Text="Detect YouTube ads" FontSize="13.5" FontWeight="Medium"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                       Text="Keeps YouTube ads off the website using browser window titles. Turn off if you use YouTube Premium or an ad blocker." />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Tab 3: Settings -->
+        <ScrollViewer x:Name="PanelSettings" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel>
+                <!-- Website card -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Website" Style="{StaticResource CardLabel}" Margin="0,0,0,8" />
+                        <TextBlock Text="Address" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="UrlBox" LostFocus="OnWebsiteChanged" />
+                        <TextBlock Text="Token (PRESENCE_TOKEN)" Style="{StaticResource FieldLabel}" Margin="0,9,0,4" />
+                        <PasswordBox x:Name="TokenBox" LostFocus="OnWebsiteChanged" />
+                        <DockPanel Margin="0,10,0,0">
+                            <Button x:Name="TestButton" DockPanel.Dock="Right" Content="Test"
+                                    Style="{StaticResource CompactButton}" Click="OnTest" MinWidth="72" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="TestIcon" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                           VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="TestResult" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- General preferences -->
+                <Border Style="{StaticResource Card}" Padding="14,10">
+                    <StackPanel>
+                        <DockPanel>
+                            <CheckBox x:Name="AutostartSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                      Checked="OnAutostart" Unchecked="OnAutostart" ToolTip="Start with Windows" />
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Start with Windows" FontSize="13.5" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock x:Name="AutostartHint" Style="{StaticResource Hint}" Margin="0,1,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource CardDivider}" />
+                        <DockPanel>
+                            <ComboBox x:Name="PauseBox" DockPanel.Dock="Right" MinWidth="122" VerticalAlignment="Center"
+                                      SelectionChanged="OnPauseChanged" Margin="12,0,0,0">
+                                <ComboBoxItem Content="1 minute" Tag="60" />
+                                <ComboBoxItem Content="5 minutes" Tag="300" />
+                                <ComboBoxItem Content="10 minutes" Tag="600" />
+                                <ComboBoxItem Content="30 minutes" Tag="1800" />
+                                <ComboBoxItem Content="1 hour" Tag="3600" />
+                                <ComboBoxItem Content="Always" Tag="0" />
+                            </ComboBox>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Show paused videos" FontSize="13.5" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,1,0,0"
+                                           Text="How long a paused video stays shown before clearing." />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Recent activity log -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="Open log" Style="{StaticResource CompactButton}"
+                                    Padding="8,2" FontSize="11" Click="OnOpenLog" />
+                            <TextBlock Text="Recent activity" Style="{StaticResource CardLabel}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <Border Background="{DynamicResource SubtleBgBrush}" CornerRadius="6" Padding="8,6"
+                                MaxHeight="140">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="LogList" />
+                            </ScrollViewer>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- About -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="About" Style="{StaticResource CardLabel}" Margin="0,0,0,6" />
+                        <DockPanel>
+                            <Button x:Name="CheckButton" DockPanel.Dock="Right" Content="Check for update"
+                                    Style="{StaticResource CompactButton}" Click="OnCheckUpdate" />
+                            <TextBlock x:Name="VersionText" VerticalAlignment="Center" FontSize="13"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </DockPanel>
+                        <TextBlock x:Name="CheckResult" Style="{StaticResource Hint}" Margin="0,5,0,0" Visibility="Collapsed" />
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button Content="Open folder" Style="{StaticResource CompactButton}" Click="OnOpenFolder" Margin="0,0,6,4" />
+                            <Button Content="Source code" Style="{StaticResource CompactButton}" Click="OnSource" Margin="0,0,6,4" />
+                            <Button Content="Quit" Style="{StaticResource CompactButton}" Click="OnQuit" Margin="0,0,0,4"
+                                    ToolTip="Stops sending and clears the row on the website" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Window>

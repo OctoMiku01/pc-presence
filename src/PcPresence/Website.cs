@@ -9,6 +9,12 @@ using System.Threading.Tasks;
 
 namespace PcPresence;
 
+/// <summary>Result of POST /api/watching (newer servers also report the winning active device).</summary>
+public sealed record SendResult(string? Thumb, string? ActiveDevice, bool? ActivePaused, bool HasActiveDevice = false);
+
+/// <summary>The device currently shown on the website, from GET /api/watching-now.</summary>
+public sealed record ActiveDeviceInfo(string? Device, string? Title, bool Paused);
+
 /// <summary>Requests to the website (POST /api/watching, the same as before) and to GitHub.</summary>
 public static class Website
 {
@@ -21,8 +27,8 @@ public static class Website
         return http;
     }
 
-    /// <summary>Sends the video (or null: nothing is watched); returns the stored thumbnail's hash, or null.</summary>
-    public static async Task<string?> SendAsync(string site, string token, string device, JsonObject? item)
+    /// <summary>Sends the video (or null: nothing is watched); returns thumbnail hash and active device if reported.</summary>
+    public static async Task<SendResult> SendAsync(string site, string token, string device, JsonObject? item)
     {
         var body = new JsonObject { ["device"] = device, ["item"] = item };
         using var request = new HttpRequestMessage(HttpMethod.Post, site + "/api/watching")
@@ -35,9 +41,40 @@ public static class Website
         if (!response.IsSuccessStatusCode) throw new WebsiteException($"Website answered {(int)response.StatusCode}");
         try
         {
+            var answer = JsonNode.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false)) as JsonObject;
+            if (answer == null) return new SendResult(null, null, null);
+            string? thumb = answer["thumb"]?.GetValue<string>();
+            if (string.IsNullOrEmpty(thumb)) thumb = null;
+            bool hasActive = answer.ContainsKey("activeDevice");
+            string? activeDevice = hasActive ? answer["activeDevice"]?.GetValue<string>() : null;
+            bool? activePaused = answer.ContainsKey("activePaused") ? answer["activePaused"]?.GetValue<bool>() : null;
+            return new SendResult(thumb, activeDevice, activePaused, hasActive);
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
+        {
+            return new SendResult(null, null, null);
+        }
+    }
+
+    /// <summary>Returns the currently displayed item on the website (GET /api/watching-now), or null if idle.</summary>
+    public static async Task<ActiveDeviceInfo?> GetActiveAsync(string site, string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, site + "/api/watching-now");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await Http.SendAsync(request).ConfigureAwait(false);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.NotFound)
+            throw new WebsiteException("Token not accepted");
+        if (!response.IsSuccessStatusCode) throw new WebsiteException($"Website answered {(int)response.StatusCode}");
+        try
+        {
             var answer = JsonNode.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
-            string? thumb = answer?["thumb"]?.GetValue<string>();
-            return string.IsNullOrEmpty(thumb) ? null : thumb;
+            var item = answer?["item"];
+            if (item == null) return null;
+            string? device = item["device"]?.GetValue<string>();
+            if (string.IsNullOrWhiteSpace(device)) return null;
+            string? title = item["title"]?.GetValue<string>();
+            bool paused = item["paused"]?.GetValue<bool>() ?? false;
+            return new ActiveDeviceInfo(device.Trim(), string.IsNullOrWhiteSpace(title) ? null : title.Trim(), paused);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {

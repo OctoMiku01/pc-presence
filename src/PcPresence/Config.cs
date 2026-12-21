@@ -41,6 +41,8 @@ public sealed class Config
     public List<string> SeenApps { get; set; } = new();
     /// <summary>Off = nothing is sent.</summary>
     public bool Sharing { get; set; } = true;
+    /// <summary>Optional deadline for a temporary snooze; automatically cleared once passed.</summary>
+    public DateTimeOffset? SharingUntil { get; set; }
     /// <summary>The newest version on GitHub as last seen, and when that was checked.</summary>
     public string? LatestVersion { get; set; }
     public DateTimeOffset? LatestCheckedAt { get; set; }
@@ -53,6 +55,8 @@ public sealed class Config
 
     [JsonIgnore] public string SiteUrl => (string.IsNullOrWhiteSpace(Site.Url) ? "https://mikubeam.de" : Site.Url.Trim()).TrimEnd('/');
     [JsonIgnore] public string Token => Site.Token?.Trim() ?? "";
+    [JsonIgnore] public bool IsSnoozed => Sharing && SharingUntil is DateTimeOffset u && u > DateTimeOffset.Now;
+    [JsonIgnore] public bool IsEffectivelySharing => Sharing && (SharingUntil == null || SharingUntil <= DateTimeOffset.Now);
 
     public static string Folder => AppContext.BaseDirectory;
     public static string FilePath => Path.Combine(Folder, "config.json");
@@ -96,22 +100,29 @@ public sealed class Config
         ExcludeApps.Any(a => !string.IsNullOrWhiteSpace(a) && app.Contains(a.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>On the hide list or matching a block pattern: never sent.</summary>
-    public bool IsHidden(string title, string channel)
+    public bool IsHidden(string title, string channel) => MatchHiddenRule(title, channel) != null;
+
+    /// <summary>Returns the matched hide word or block regex pattern, or null if not hidden.</summary>
+    public string? MatchHiddenRule(string title, string channel)
     {
         string text = title + "\n" + channel;
         foreach (string w in Hide)
-            if (!string.IsNullOrWhiteSpace(w) && text.Contains(w.Trim(), StringComparison.OrdinalIgnoreCase)) return true;
+        {
+            string trimmed = w.Trim();
+            if (trimmed.Length > 0 && text.Contains(trimmed, StringComparison.OrdinalIgnoreCase))
+                return trimmed;
+        }
         foreach (string pattern in Block)
         {
             if (string.IsNullOrWhiteSpace(pattern)) continue;
             try
             {
                 if (Regex.IsMatch(title, pattern, RegexOptions.IgnoreCase) || Regex.IsMatch(channel, pattern, RegexOptions.IgnoreCase))
-                    return true;
+                    return pattern.Trim();
             }
             catch (ArgumentException) { /* a broken pattern blocks nothing */ }
         }
-        return false;
+        return null;
     }
 
     /// <summary>Remembers an app seen playing; true if it is new.</summary>

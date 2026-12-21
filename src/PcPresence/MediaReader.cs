@@ -27,6 +27,9 @@ public sealed class Media
     public string Key => Title + "\n" + Channel;
 }
 
+/// <summary>A playing session skipped because of a Hide word or Block regex rule.</summary>
+public sealed record HiddenInfo(string Rule, string Title, string App);
+
 /// <summary>A thumbnail: base64 JPEG for the website and the picture for the window.</summary>
 public sealed record Thumbnail(string Base64, BitmapSource Picture);
 
@@ -41,6 +44,8 @@ public sealed class MediaReader
 
     /// <summary>Set when an app was seen for the first time (the window's app list changes).</summary>
     public bool SeenChanged;
+    /// <summary>The playing session skipped by a Hide/Block rule on the most recent scan (never sent).</summary>
+    public HiddenInfo? LastHidden { get; private set; }
 
     private static async Task<T> Wait<T>(Windows.Foundation.IAsyncOperation<T> operation)
     {
@@ -63,6 +68,7 @@ public sealed class MediaReader
         var ordered = sessions.Where(s => current != null && s.SourceAppUserModelId == current.SourceAppUserModelId)
             .Concat(sessions.Where(s => current == null || s.SourceAppUserModelId != current.SourceAppUserModelId));
         Media? paused = null, shortOne = null;
+        HiddenInfo? hiddenPlaying = null;
         string[]? windows = null;
         bool netflixSeen = false;
         foreach (var s in ordered)
@@ -81,10 +87,26 @@ public sealed class MediaReader
                     channel = episode.Length > 0 ? episode : NetflixReader.Name;
                 }
             }
+            else if (PlayerTitleReader.Applies(title))
+            {
+                windows ??= WindowTitles();
+                if (PlayerTitleReader.Extract(title, windows) is var (show, service))
+                {
+                    title = show;
+                    if (channel.Length == 0 || string.Equals(channel, service, StringComparison.OrdinalIgnoreCase))
+                        channel = service;
+                }
+            }
             if (config.AddSeen(app)) SeenChanged = true;
-            if (config.IsExcluded(app) || config.IsHidden(title, channel)) continue;
+            if (config.IsExcluded(app)) continue;
             var info = s.GetPlaybackInfo();
             bool playing = info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            if (config.MatchHiddenRule(title, channel) is string rule)
+            {
+                if (playing && hiddenPlaying == null)
+                    hiddenPlaying = new HiddenInfo(rule, title, app);
+                continue;
+            }
             var timeline = s.GetTimelineProperties();
             double length = (timeline.EndTime - timeline.StartTime).TotalSeconds;
             bool ad = false;
@@ -99,20 +121,25 @@ public sealed class MediaReader
                 continue;
             }
             var media = new Media { App = app, Title = title, Channel = channel, Playing = playing, Props = props };
+            if (info.PlaybackRate is double rate && rate > 0) media.Rate = rate;
             // Where the video is: Windows keeps the position of the last update (by the browser or
             // app) and when that was; while playing, the time since is added.
             if (length > 0)
             {
-                if (info.PlaybackRate is double rate && rate > 0) media.Rate = rate;
                 double position = timeline.Position.TotalMilliseconds;
                 if (playing && timeline.LastUpdatedTime.Year > 2000)
                     position += (DateTimeOffset.Now - timeline.LastUpdatedTime).TotalMilliseconds * media.Rate;
                 media.Duration = (long)(length * 1000);
                 media.Position = (long)Math.Clamp(position, 0, media.Duration.Value);
             }
-            if (playing) return Done(media);
+            if (playing)
+            {
+                LastHidden = null;
+                return Done(media);
+            }
             paused ??= media;
         }
+        LastHidden = shortOne == null ? hiddenPlaying : null;
         return Done(shortOne ?? paused);
 
         Media? Done(Media? result)
